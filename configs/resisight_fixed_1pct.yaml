@@ -1,0 +1,16 @@
+# ResiSight trained at a fixed requested retention of 1% (fixed-1% configuration).
+defaults: [base.yaml]
+
+budgets:
+  mode: fixed
+  retention_ratio: 0.01
+  minimum_tokens: 1                 # K = max(1, ceil(N * 0.01)): a prefix of the cached order
+  rounding_multiple: 1
+
+objective:
+  lambda_retained: 0.25
+
+training:
+  output_dir: outputs/resisight-fixed-1pct
+  max_steps: 2400
+  learning_rate_horizon_steps: 2500

@@ -1,0 +1,31 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Downloaded data, feature caches and training outputs (default locations)
+data/m3cot/
+caches/
+outputs/
+wandb/
+
+# Model weights, checkpoints and dataset files wherever they are written
+checkpoint-*/
+final_adapter/
+*.safetensors
+*.pt
+*.pth
+*.bin
+*.ckpt
+*.npy
+*.npz
+*.parquet
+*.arrow
+*.jsonl
+*.jpg
+*.jpeg
+*.png
+
+# Figures shown in the README
+!assets/*.png

@@ -1,0 +1,113 @@
+# Settings shared by both ResiSight configurations.
+
+model:
+  id: Qwen/Qwen3.5-9B
+  revision: c202236235762e1c871ad0ccb60c8ee5ba337b9a
+  dtype: bfloat16
+  attention: sdpa
+  enable_thinking: false
+  gradient_checkpointing: true
+
+preprocessing:
+  min_pixels: 200704
+  max_pixels: 602112
+  max_prompt_tokens: 2048           # text tokens of the student prompt
+  max_teacher_prompt_tokens: 4096   # text tokens of the teacher prompt (with the gold reference)
+  degraded_image:                   # content-neutral visual evidence for PHR
+    method: content_neutral_gray
+    rgb: [127, 127, 127]
+
+# Training-free visual-token compressor. The nested rank order is computed once per
+# example when the cache is built and is shared by every budget.
+compression:
+  coarse_tokens: 16                 # mandatory prefix: spatial anchors + relevant novel tokens
+  spatial_prefix_tokens: 8
+  prompt_relevance_weight: 1.0
+  prompt_relevance_layers: [11, 15, 19]   # decoder full-attention layers
+  native_position_bias_weight: 0.0        # 0: equi-position relevance scores
+  relevance_temperature: 0.003
+  prompt_relevance_normalization_epsilon: 1.0e-6
+  attention_saliency_weight: 1.0
+  attention_saliency_layers: [13]         # vision-tower layer
+  attention_saliency_query_block_size: 128
+  novelty_weight: 0.2
+  spatial_coverage_weight: 0.15
+  normalization: rank
+  mmr_feature_dim: 128
+
+data:
+  train_manifest: data/m3cot/train.jsonl
+  cache:
+    root: caches/m3cot-resisight
+    dtype: bfloat16
+    samples_per_shard: 128
+    prefetch_shards: 2
+    verify_checksums: true
+  dataloader_workers: 2
+  pin_memory: true
+  bucket_size_multiplier: 32
+
+lora:
+  rank: 32
+  alpha: 64
+  dropout: 0.05
+  bias: none
+  target_modules: [q_proj, k_proj, v_proj, o_proj, in_proj_qkv, in_proj_z, in_proj_b,
+                   in_proj_a, out_proj, gate_proj, up_proj, down_proj]
+
+ema:
+  decay: 0.9999                     # teacher adapter, updated after each optimizer step
+
+rollout:
+  max_new_tokens: 882               # response cap of the on-policy student rollout
+
+objective:
+  lambda_retained: 1.0              # lambda_K: retained-view distillation D_K
+  lambda_answer: 0.5                # lambda_A: answer/end cross-entropy L_A
+  teacher_support:                  # target Q*: top-k plausible tokens + the generated token
+    top_k: 256
+    relative_beta: 1.0e-4
+    temperature: 1.0
+  cbcg:                             # Cross-Budget Compatibility Gate on the full-view numerator
+    epsilon: 0.01                   # epsilon_g
+    tau: 0.0025                     # tau_g
+    gamma_min: 0.1                  # gamma_min
+  phr:                              # Paired Hellinger Rescue weighting
+    num_masks: 4                    # M
+    mask_ratio: 0.2                 # fraction of response positions per mask
+    epsilon: 1.0e-8
+    saturation: 0.056               # c
+    weight_floor: 0.2               # eta
+    chunk_size: 16                  # positions per fp64 Hellinger chunk (memory only)
+
+optimization:
+  learning_rate: 1.0e-4
+  weight_decay: 0.01
+  adam_betas: [0.9, 0.95]
+  adam_epsilon: 1.0e-8
+  warmup_ratio: 0.03
+  scheduler: cosine
+  max_grad_norm: 1.0
+
+training:
+  output_dir: outputs/resisight
+  seed: 17
+  max_steps: 2500
+  learning_rate_horizon_steps: 2500
+  effective_global_batch_size: 8    # = GPUs x micro_batch_size_per_gpu x gradient accumulation
+  micro_batch_size_per_gpu: 1
+  log_every_steps: 1
+  save_every_steps: 100
+  check_native_identity: true       # full-retention cached inputs must reproduce the native model
+  identity_tolerance: {rtol: 0.02, atol: 0.02}
+  distributed:
+    backend: nccl
+    tf32: true
+  tracking:
+    wandb:
+      enabled: false
+      project: resisight
+      entity: null
+      name: null
+      group: null
+      mode: online
