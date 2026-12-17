@@ -15,6 +15,8 @@
 </p>
 
 <p align="center">
+  <a href="https://arxiv.org/pdf/2612.16368"><b>Paper (PDF)</b></a> &nbsp;•&nbsp;
+  <a href="https://liang-zhengyang.github.io/resisight/"><b>Interactive Demo</b></a> &nbsp;•&nbsp;
   <a href="#-how-it-works">How it works</a> &nbsp;•&nbsp;
   <a href="#-results">Results</a> &nbsp;•&nbsp;
   <a href="#-quick-start">Quick start</a> &nbsp;•&nbsp;
